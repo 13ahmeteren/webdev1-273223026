@@ -19,3 +19,8 @@ export function getRunById(id) {
   const stmt = db.prepare('SELECT * FROM runs WHERE id = ?');
   return stmt.get(id);
 }
+
+export function deleteRunById(id) {
+  const stmt = db.prepare('DELETE FROM runs WHERE id = ?');
+  return stmt.run(id);
+}

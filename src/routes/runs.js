@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { createRun, WattageExceeded, ValidationError, NotFoundError } from '../services/runs.js';
+import { createRun, deleteRun, WattageExceeded, ValidationError, NotFoundError, ForbiddenError } from '../services/runs.js';
 
 const router = Router();
 
@@ -31,6 +31,24 @@ router.post('/', requireAuth, (req, res) => {
     }
     if (err instanceof NotFoundError) {
       return res.status(404).json({ error: err.message });
+    }
+    return res.status(500).json({ error: err.message });
+  }
+});
+
+router.delete('/:id', requireAuth, (req, res) => {
+  try {
+    deleteRun({
+      runId: Number(req.params.id),
+      userId: req.userId,
+    });
+    return res.status(204).send();
+  } catch (err) {
+    if (err instanceof NotFoundError) {
+      return res.status(404).json({ error: err.message });
+    }
+    if (err instanceof ForbiddenError) {
+      return res.status(403).json({ error: err.message });
     }
     return res.status(500).json({ error: err.message });
   }

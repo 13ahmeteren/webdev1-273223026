@@ -76,3 +76,26 @@ test('[AC-14] unauthenticated POST /api/runs returns 401 Unauthorized', async ()
 
   assert.strictEqual(res.status, 401);
 });
+
+test('[AC-15] user 2 attempting to delete user 1 benchmark run returns 403 Forbidden', async () => {
+  db.exec('DELETE FROM runs; DELETE FROM nodes; DELETE FROM users;');
+  db.prepare('INSERT INTO users (id, email) VALUES (?, ?)').run(1, 'engineer1@example.com');
+  db.prepare('INSERT INTO users (id, email) VALUES (?, ?)').run(2, 'engineer2@example.com');
+  db.prepare('INSERT INTO nodes (id, name, max_watts) VALUES (?, ?, ?)').run(10, 'Test GPU Node', 250);
+
+  const run = createRun({
+    userId: 1,
+    nodeId: 10,
+    runtimeMs: 1000,
+    wattage: 200
+  });
+
+  const res = await fetch(`${baseUrl}/api/runs/${run.id}`, {
+    method: 'DELETE',
+    headers: {
+      'X-User-Id': '2'
+    }
+  });
+
+  assert.strictEqual(res.status, 403);
+});

@@ -1,5 +1,5 @@
 import { getNodeById } from '../data/nodes.js';
-import { insertRun } from '../data/runs.js';
+import { insertRun, getRunById, deleteRunById } from '../data/runs.js';
 
 export class WattageExceeded extends Error {
   constructor(message = 'Wattage exceeds node TDP limit') {
@@ -22,6 +22,13 @@ export class NotFoundError extends Error {
   }
 }
 
+export class ForbiddenError extends Error {
+  constructor(message = 'Forbidden') {
+    super(message);
+    this.name = 'ForbiddenError';
+  }
+}
+
 export function createRun({ userId, nodeId, runtimeMs, wattage }) {
   if (runtimeMs === undefined || runtimeMs === null || runtimeMs <= 0) {
     throw new ValidationError('Runtime is required and must be positive');
@@ -38,4 +45,15 @@ export function createRun({ userId, nodeId, runtimeMs, wattage }) {
   }
 
   return insertRun({ userId, nodeId, runtimeMs, wattage });
+}
+
+export function deleteRun({ runId, userId }) {
+  const run = getRunById(runId);
+  if (!run) {
+    throw new NotFoundError('Run not found');
+  }
+  if (run.user_id !== userId) {
+    throw new ForbiddenError('Access denied');
+  }
+  return deleteRunById(runId);
 }
