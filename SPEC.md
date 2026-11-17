@@ -75,6 +75,12 @@ Plain HTML and vanilla JavaScript. Three screens: sign in (/login), hardware nod
 | [AC-14] | (from Exercise 3) |
 | [AC-15] | (from Exercise 3) |
 
+## Architecture
+- Requests arrive via HTTP route handlers or MCP tools.
+- HTTP route handler or MCP tool invokes business logic in src/services/.
+- Services perform validation and business rules (e.g. wattage checks, ownership checks).
+- Data access layer (src/data/) executes all SQL queries against SQLite database.
+
 ## Spec vs result
 Passed: Local sign-in authentication, redirection of unauthenticated requests from /nodes to /login, and dynamic display of seeded hardware nodes from SQLite.
 Missed: The agent omitted unit formatting on the wattage column, displaying raw numbers instead of watts.
