@@ -2,6 +2,7 @@ import readline from 'node:readline';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createRun, WattageExceeded, ValidationError, NotFoundError } from '../src/services/runs.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -32,6 +33,19 @@ const tools = [
     name: 'list_lectures',
     description: 'List the number and title of every course lecture. Use when the user asks for an overview of all lectures.',
     inputSchema: { type: 'object', properties: {} },
+  },
+  {
+    name: 'log_benchmark_run',
+    description: 'Records new benchmark metrics to the SQLite database, validating that values fit within node wattage limits.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        nodeId: { type: 'integer', description: 'Hardware node ID' },
+        runtimeMs: { type: 'number', description: 'Runtime in milliseconds' },
+        wattage: { type: 'number', description: 'Power consumption in watts' },
+      },
+      required: ['nodeId', 'runtimeMs', 'wattage'],
+    },
   },
 ];
 
@@ -77,6 +91,22 @@ function handle(msg) {
 
     if (name === 'list_lectures') {
       return textResult(msg.id, lectures.map((l) => l.number + '. ' + l.title).join('\n'), false);
+    }
+
+    if (name === 'log_benchmark_run') {
+      try {
+        const userId = Number(process.env.MCP_USER_ID ?? 1);
+        const nodeId = Number(args.nodeId);
+        const runtimeMs = Number(args.runtimeMs);
+        const wattage = Number(args.wattage);
+        const run = createRun({ userId, nodeId, runtimeMs, wattage });
+        return textResult(msg.id, JSON.stringify(run), false);
+      } catch (err) {
+        if (err instanceof WattageExceeded || err instanceof ValidationError || err instanceof NotFoundError) {
+          return textResult(msg.id, err.message, true);
+        }
+        return textResult(msg.id, err.message, true);
+      }
     }
 
     return { jsonrpc: '2.0', id: msg.id, error: { code: -32602, message: 'Unknown tool: ' + name } };
