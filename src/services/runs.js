@@ -1,5 +1,5 @@
 import { getNodeById } from '../data/nodes.js';
-import { insertRun, getRunById, deleteRunById } from '../data/runs.js';
+import { insertRun, getRunById, deleteRunById, listRuns as listDataRuns } from '../data/runs.js';
 
 export class WattageExceeded extends Error {
   constructor(message = 'Wattage exceeds node TDP limit') {
@@ -56,4 +56,9 @@ export function deleteRun({ runId, userId }) {
     throw new ForbiddenError('Access denied');
   }
   return deleteRunById(runId);
+}
+
+export function listRuns({ userId } = {}) {
+  const id = typeof userId === 'object' && userId !== null ? userId.userId : userId;
+  return listDataRuns(id);
 }

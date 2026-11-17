@@ -2,7 +2,8 @@ import readline from 'node:readline';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createRun, WattageExceeded, ValidationError, NotFoundError } from '../src/services/runs.js';
+import { createRun, listRuns, WattageExceeded, ValidationError, NotFoundError } from '../src/services/runs.js';
+import { listNodes } from '../src/services/nodes.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -32,6 +33,16 @@ const tools = [
   {
     name: 'list_lectures',
     description: 'List the number and title of every course lecture. Use when the user asks for an overview of all lectures.',
+    inputSchema: { type: 'object', properties: {} },
+  },
+  {
+    name: 'list_hardware_nodes',
+    description: 'Lists registered compute targets with their architecture, memory capacity, and wattage envelope.',
+    inputSchema: { type: 'object', properties: {} },
+  },
+  {
+    name: 'query_profiling_runs',
+    description: 'Returns historical CPU and CUDA profiling runs for the authenticated session, including execution time and wattage.',
     inputSchema: { type: 'object', properties: {} },
   },
   {
@@ -91,6 +102,25 @@ function handle(msg) {
 
     if (name === 'list_lectures') {
       return textResult(msg.id, lectures.map((l) => l.number + '. ' + l.title).join('\n'), false);
+    }
+
+    if (name === 'list_hardware_nodes') {
+      try {
+        const nodes = listNodes();
+        return textResult(msg.id, JSON.stringify(nodes, null, 2), false);
+      } catch (err) {
+        return textResult(msg.id, err.message, true);
+      }
+    }
+
+    if (name === 'query_profiling_runs') {
+      try {
+        const userId = Number(process.env.MCP_USER_ID || 1);
+        const runs = listRuns({ userId });
+        return textResult(msg.id, JSON.stringify(runs, null, 2), false);
+      } catch (err) {
+        return textResult(msg.id, err.message, true);
+      }
     }
 
     if (name === 'log_benchmark_run') {
