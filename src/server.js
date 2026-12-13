@@ -2,6 +2,8 @@ import { validateConfig, getConfig } from './config.js';
 import db from './data/db.js';
 import app from './app.js';
 
+console.log('Starting KernelPulse boot sequence...');
+
 try {
   validateConfig();
 } catch (err) {
@@ -11,12 +13,9 @@ try {
 
 const config = getConfig();
 
-try {
-  await db.migrate();
-} catch (err) {
-  console.error('Database migration failed on startup:', err.message);
-}
-
-app.listen(config.port, () => {
-  console.log(`KernelPulse listening on port ${config.port}`);
+app.listen(config.port, '0.0.0.0', () => {
+  console.log(`KernelPulse listening on 0.0.0.0:${config.port}`);
+  db.migrate()
+    .then(() => console.log('Database migrations complete.'))
+    .catch((err) => console.error('Database migration failed on startup:', err.message));
 });

@@ -11,4 +11,4 @@ RUN if [ -f package-lock.json ]; then npm ci --omit=dev; else npm install --omit
 COPY . .
 
 EXPOSE 3000
-CMD ["npm", "start"]
+CMD ["node", "--env-file-if-exists=.env", "src/server.js"]
