@@ -48,7 +48,37 @@ test('parseProfilerOutput output validation rejects invalid or negative model ou
     })
   });
 
-  await assert.rejects(async () => {
-    await parseProfilerOutput('some log text', { client: fakeClient, apiKey: 'fake-key' });
-  }, (err) => err instanceof ValidationError);
+  await assert.rejects(
+    async () => { await parseProfilerOutput('some log text', { client: fakeClient, apiKey: 'fake-key' }); },
+    ValidationError
+  );
+});
+
+test('parseProfilerOutput handles non-ok response, missing text part, non-JSON text, and fallback validation failure', async () => {
+  // 1. Non-ok response
+  const client1 = async () => ({ ok: false, status: 500 });
+  const res1 = await parseProfilerOutput('runtime 500ms 100W', { client: client1, apiKey: 'fake-key' });
+  assert.strictEqual(res1.source, 'fallback');
+
+  // 2. Missing text part
+  const client2 = async () => ({ ok: true, json: async () => ({ candidates: [{}] }) });
+  const res2 = await parseProfilerOutput('runtime 600ms 120W', { client: client2, apiKey: 'fake-key' });
+  assert.strictEqual(res2.source, 'fallback');
+
+  // 3. Non-JSON text part (exercises catch -> fallbackExtractValues)
+  const client3 = async () => ({
+    ok: true,
+    json: async () => ({
+      candidates: [{ content: { parts: [{ text: 'runtime 700ms power 130W' }] } }]
+    })
+  });
+  const res3 = await parseProfilerOutput('runtime 700ms power 130W', { client: client3, apiKey: 'fake-key' });
+  assert.strictEqual(res3.runtimeMs, 700);
+  assert.strictEqual(res3.wattage, 130);
+  assert.strictEqual(res3.source, 'model');
+
+  // 4. Fallback validation failure (no valid positive numbers)
+  await assert.rejects(
+    async () => { await parseProfilerOutput('no numbers in this text', { apiKey: '' }); }
+  );
 });
