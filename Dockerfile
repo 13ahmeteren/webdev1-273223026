@@ -5,7 +5,7 @@ WORKDIR /app
 
 # Copy manifests first so dependency installation is cached across source edits
 COPY package.json package-lock.json* ./
-RUN npm ci --omit=dev
+RUN if [ -f package-lock.json ]; then npm ci --omit=dev; else npm install --omit=dev; fi
 
 # Copy application source, migrations, and static UI
 COPY . .
