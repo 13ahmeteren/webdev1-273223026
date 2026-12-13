@@ -65,11 +65,13 @@ function fallbackExtractValues(text) {
   let wattage = NaN;
 
   const rtMatch = text.match(/["']?runtimeMs["']?\s*[:=]\s*(\d+(?:\.\d+)?)/i) ||
-                  text.match(/(?:runtime|time|duration|ms)[\s\w:=]*?(\d+(?:\.\d+)?)/i);
+                  text.match(/(\d+(?:\.\d+)?)\s*(?:ms|milliseconds|sec|s)/i) ||
+                  text.match(/(?:runtime|time|duration)[\s:=]*(\d+(?:\.\d+)?)/i);
   if (rtMatch) runtimeMs = Number(rtMatch[1]);
 
   const wtMatch = text.match(/["']?wattage["']?\s*[:=]\s*(\d+(?:\.\d+)?)/i) ||
-                  text.match(/(?:wattage|watts|power|w)[\s\w:=]*?(\d+(?:\.\d+)?)/i);
+                  text.match(/(\d+(?:\.\d+)?)\s*(?:W|watts|power)/i) ||
+                  text.match(/(?:wattage|watts|power)[\s:=]*(\d+(?:\.\d+)?)/i);
   if (wtMatch) wattage = Number(wtMatch[1]);
 
   if (isNaN(runtimeMs) || isNaN(wattage)) {
