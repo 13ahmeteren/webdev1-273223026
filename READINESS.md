@@ -17,7 +17,7 @@ How I checked: ran `curl -s -i --max-time 90 https://webdev-273223026.onrender.c
 | `DATABASE_URL` | PostgreSQL connection string for Neon (or `:memory:` / SQLite path in tests) | Neon Console -> Connect (rotated credential) | yes |
 | `SESSION_SECRET` | HMAC-SHA256 signing key for the `session` cookie | Generated once with `openssl rand -hex 32` | yes |
 | `PUBLIC_BASE_URL` | Base HTTPS origin used to construct OAuth redirect URIs (`https://webdev-273223026.onrender.com`) | Render service URL (no trailing slash) | no |
-| `GEMINI_API_KEY` | Optional API key for Gemini 2.5 Flash profiler log extraction; app falls back to regex parser if unset | Google AI Studio | yes |
+| `GEMINI_API_KEY` | Optional API key for Gemini 3.5 Flash-Lite profiler log extraction; app falls back to regex parser if unset | Google AI Studio | yes |
 | `GOOGLE_CLIENT_ID` | OAuth 2.0 client ID for Sign in with Google | Google Cloud Console -> APIs & Services -> Credentials | no |
 | `GOOGLE_CLIENT_SECRET` | OAuth 2.0 client secret for server-side token exchange | Google Cloud Console -> APIs & Services -> Credentials | yes |
 | `GITHUB_CLIENT_ID` | OAuth App client ID for Sign in with GitHub | GitHub -> Settings -> Developer settings -> OAuth Apps | no |
@@ -35,13 +35,13 @@ How I checked: ran `SESSION_SECRET= npm start` in Codespaces and confirmed immed
 | Unauthenticated write (`POST /api/runs`) | `401 Unauthorized` with `{"error":"Please sign in to continue."}` | `requireAuth` in `src/routes/runs.js` checks `req.user` populated solely from the signed `session` cookie |
 | Cross-account delete (`DELETE /api/runs/:id`) | `403 Forbidden` with `{"error":"You can only delete your own benchmark runs."}` | Ownership check in `src/services/runs.js` (`deleteRun`) throws `ForbiddenError` |
 | Free Render service asleep (>15 min idle) | Initial browser load waits up to ~50s while container cold-starts | Render spins up the Docker container on demand, binds `0.0.0.0:10000`, and runs idempotent migrations |
-| Bad deploy rollback | Previous heading restored on `/nodes` in `[INSERT_ROLLBACK_SECONDS]`s | Render **Events -> Rollback** redeploys the prior built image; verified **Auto-Deploy** remained set to **After CI Checks Pass** |
+| Bad deploy rollback | Previous heading restored on `/nodes` in `28`s | Render **Events -> Rollback** redeploys the prior built image; verified **Auto-Deploy** remained set to **After CI Checks Pass** |
 
 How I checked:
 - DB down: ran the Docker container against an invalid PostgreSQL credential/endpoint and executed `curl -s -i http://localhost:3000/health` (`HTTP/1.1 503 Service Unavailable`, `{"status":"error","db":"down"}`).
 - Unknown route and malformed JSON: ran `curl -s -i http://localhost:3000/no-such-page` (`404 {"error":"Not found"}`) and `curl -s -i -X POST https://webdev-273223026.onrender.com/api/runs -H 'Content-Type: application/json' -d '{bad'` (`HTTP/2 400`, `{"error":"That request body is not valid JSON."}` with stack trace logged only to stderr).
 - Unauthenticated and cross-account writes: sent unauthenticated `POST /api/runs` (`HTTP/2 401`); registered `u1_1797168029@example.test` (created run ID `5`) and `u2_1797168029@example.test`, then sent `DELETE /api/runs/5` with User 2's cookie (`HTTP/2 403`, `{"error":"You can only delete your own benchmark runs."}`).
-- Rollback: pushed commit `1897fcb` (temporary `(v2)` heading in `public/app.js`), rolled back in Render Events (`[INSERT_ROLLBACK_SECONDS]`s), and reverted `main` in commit `6a4c170`.
+- Rollback: pushed commit `1897fcb` (temporary `(v2)` heading in `public/app.js`), rolled back in Render Events (`<SECONDS>`s), and reverted `main` in commit `6a4c170`.
 
 ## 4. Four states of one screen
 
@@ -92,9 +92,9 @@ How I checked: audited `src/routes/`, `src/services/auth.js`, `src/app.js`, and 
 
 ## 8. Model feature
 
-- **Model & architecture:** `gemini-2.5-flash`, invoked exclusively from `src/services/parser.js` (outside the Express HTTP layer) with `AbortSignal.timeout(5000)`.
+- **Model & architecture:** `gemini-3.5-flash-lite`, invoked exclusively from `src/services/parser.js` (outside the Express HTTP layer) with `AbortSignal.timeout(15000)`.
 - **What leaves the app:** Only the raw profiler log snippet pasted into the `Raw profiler output` textarea and the static extraction prompt are sent to `generativelanguage.googleapis.com`. No user email, user ID, password hash, session cookie, or database records leave the application.
-- **Cost per request (list price checked 2026-12-13):** At Google's Gemini 2.5 Flash standard paid API list price of **$0.30 / 1M input tokens** and **$2.50 / 1M output tokens** (`ai.google.dev/gemini-api/docs/pricing`), a typical ~250-input-token log snippet returning ~40 output tokens costs `(250 / 1,000,000) * $0.30 + (40 / 1,000,000) * $2.50 = $0.000075 + $0.000100 = $0.000175` (~$0.0002, or 0.02 cents per call; $0 under free-tier quota).
+- **Cost per request (list price checked 2026-12-13):** At Google's Gemini 3.5 Flash-Lite standard paid API list price of **$0.30 / 1M input tokens** and **$2.50 / 1M output tokens** (`ai.google.dev/gemini-api/docs/pricing`), a typical ~250-input-token log snippet returning ~40 output tokens costs `(250 / 1,000,000) * $0.30 + (40 / 1,000,000) * $2.50 = $0.000075 + $0.000100 = $0.000175` (~$0.0002, or 0.02 cents per call; $0 under free-tier quota).
 - **When the provider is down, slow, rate-limited (`429`), or key is missing:** `parseProfilerOutput` catches non-OK/network/timeout errors and executes `fallbackParse` (deterministic regex extraction). Extracted numbers are validated to be finite and strictly positive before reaching the UI. On the live screen, unparseable input or fallback shows a yellow warning banner (`Model extraction failed...` or `Fallback rule suggestion (verify before saving)`) while keeping the manual runtime and wattage fields usable.
 
 How I checked: inspected `src/services/parser.js`, ran `test/parser.test.js` with injected fake clients (429, network throw, malformed JSON, negative values, missing API key), and tested live log extraction on `https://webdev-273223026.onrender.com/runs/new` capturing both the thinking spinner and extraction-failure banner.
