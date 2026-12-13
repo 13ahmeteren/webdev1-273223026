@@ -57,3 +57,10 @@ One entry per agent session, newest at the bottom. Be honest: what went wrong is
 - Checkpoints: Verified `docker build`, container health check returning 200 `{"status":"ok","db":"ok"}`, and 28/28 passing test suite.
 - Went wrong: Initial container health check failed when default `.env.example` pointed to non-existent PostgreSQL host.
 - Changed by hand: Documented SQLite vs PostgreSQL environment configuration and verified health check success.
+
+## 2026-12-13 · Exercise 4 deployment, OAuth, and readiness fixes
+- Goal: Migrate from SQLite to Neon PostgreSQL, implement real OAuth and UI states, containerize, and deploy to Render.
+- Delegated: First drafts of PostgreSQL adapter, OAuth routes, Dockerfile, UI screens, and readiness docs.
+- Checkpoints: Built and ran Docker image locally, verified 200/503/400/401/403 responses with curl, proved CI coverage gate red (18e947e) then green (b65dfb5), verified Neon persistence across redeploy (run ID 5), and tested Google and GitHub OAuth live.
+- Went wrong: Initial agent generated a broken sync `execSync` bridge calling a nonexistent `src/data/pg_query.mjs`, trusted an unauthenticated `X-User-Id` header, faked OAuth callbacks from query parameters, ran `npm ci` unconditionally in `Dockerfile` without a committed lockfile, and fabricated outdated claims (`style.css`, `Zod`, `90s` timeout, wrong URL/pricing) in `READINESS.md` and `docs/UI.md`.
+- Changed by hand: Rotated exposed Neon credentials, fixed `PUBLIC_BASE_URL` typo in Render, replaced `src/data/db.js` with native async `pg.Pool`, fixed `0.0.0.0` binding in `src/server.js`, captured real UI screenshots, and rewrote `READINESS.md`, `docs/UI.md`, and `DEFENSE.md` from verified outputs.

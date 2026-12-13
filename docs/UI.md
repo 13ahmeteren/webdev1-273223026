@@ -7,59 +7,60 @@ the text is readable, and nothing jumps around while it loads.
 ## Layout and typography
 
 - [x] **One spacing scale and one type scale.** Sizes come from a small set of design tokens, not from numbers typed where they were needed.
-  - how I checked: Verified that all margins, padding, and font sizes in `tokens.css` and `style.css` use CSS custom properties (`--space-*` and `--font-*`).
+  - how I checked: Inspected `public/tokens.css` confirming all layout gaps, padding, typography, and radii use `--space-1`..`--space-6`, `--text-sm`..`--text-xl`, `--font-sans`/`--font-mono`, and `--radius-sm`/`--radius-md`.
 - [x] **Responsive at 380, 768 and 1280 pixels wide.** No horizontal scrollbar, no text running under another element.
-  - how I checked: Inspected and tested responsive viewports in Chrome DevTools at 380px, 768px, and 1280px with `overflow-x: hidden` and CSS grid/flexbox layouts.
+  - how I checked: Tested `/login`, `/nodes`, and `/runs/new` in Chrome DevTools responsive mode at 380px, 768px, and 1280px; CSS grids use `minmax(min(100%, 280px), 1fr)` with zero horizontal overflow.
 - [x] **Nothing jumps while the page loads.** Images and cards reserve their space before their content arrives.
-  - how I checked: Applied `min-height` and skeleton placeholder cards that reserve vertical space before async data renders.
+  - how I checked: Verified `.node-card`, `.run-card`, and `.skeleton-card` in `public/tokens.css` share `min-height: 132px`, preventing vertical layout shift when API data replaces skeletons.
 
 ## The four states, on every screen
 
 A screen that only handles "it worked" is a screen that lies to the user on the day it matters.
 
 - [x] **Loading.** Something tells the user the app is working, within about 100 ms.
-  - how I checked: Implemented shimmer skeleton loaders and loading spinners appearing instantly on view transition and async data fetch.
+  - how I checked: Reloaded `/runs/new` on Slow 4G; `public/index.html` immediately displays `Loading KernelPulse...` with a spinner, followed by pulsing skeleton cards before `/api/nodes` and `/api/runs` resolve (`ui/loading.png`).
 - [x] **Empty.** The screen says what this list is for and what to do next, instead of showing nothing.
-  - how I checked: Added explicit empty state cards explaining compute nodes and benchmark purposes when lists return zero items.
+  - how I checked: Opened `/runs/new` with a fresh test account and verified the card displays `No benchmark runs logged yet` with guidance to submit the form above (`ui/empty.png`).
 - [x] **Error.** A sentence a person can read. Never a raw JSON body, never a stack trace, never just "Error".
-  - how I checked: Created human-readable error banner messages for auth failures, network errors, and validation rejections.
+  - how I checked: Verified `apiFetch` in `public/app.js` maps network failures and HTTP errors into readable `.banner-error` sentences (e.g., `Could not reach KernelPulse right now...` and TDP violation messages) with a Retry button (`ui/error.png`).
 - [x] **Success.** The user can see that what they did took effect, without reloading the page to find out.
-  - how I checked: Implemented instant DOM updates, success notification banners, and immediate table re-renders upon action submission.
+  - how I checked: Logged a valid run on `/runs/new` and confirmed the new run card and green `.banner-ok` confirmation rendered immediately in the DOM without a page reload (`ui/success.png`).
 
 ## Keyboard and accessibility
 
 - [x] **The main flow works with the keyboard alone.** Sign in, do the core action, sign out, without touching the mouse.
-  - how I checked: Navigated through sign-in, node viewing, and benchmark submission entirely using `Tab`, `Shift+Tab`, and `Enter`/`Space`.
+  - how I checked: Completed sign-in on `/login`, navigated to `/runs/new`, submitted a benchmark run, and activated **Sign out** using only `Tab`, `Shift+Tab`, `Enter`, and `Space`.
 - [x] **The focused element is visible.** A `:focus-visible` outline that is not switched off.
-  - how I checked: Defined explicit 3px solid `--focus-ring` outlines on all focusable elements (`a`, `button`, `input`, `textarea`).
+  - how I checked: Inspected `public/tokens.css` (`:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }`) and tabbed through navigation links, inputs, and buttons to confirm clear focus rings in both themes.
 - [x] **Text contrast is at least 4.5:1.** Name the tool you measured with.
-  - how I checked: Measured color contrast using Chrome DevTools Lighthouse and Accessibility Inspector (slate-50 text on slate-900 background exceeds 15:1).
+  - how I checked: Checked foreground/background token pairs in Chrome DevTools Accessibility Inspector (light: `#0f172a` on `#ffffff` = 17.9:1, `#475569` on `#ffffff` = 7.6:1; dark: `#f8fafc` on `#111827` = 17.1:1, `#cbd5e1` on `#111827` = 11.7:1).
 - [x] **Every input has a label** a screen reader reads, not just placeholder text.
-  - how I checked: Verified that every `<input>` and `<textarea>` has an associated explicit `<label for="...">`.
+  - how I checked: Verified every `<input>`, `<select>`, and `<textarea>` in `public/app.js` has an explicit `<label for="...">` matching its element `id`.
 - [x] **The page has a correct `<title>` and `lang`.**
-  - how I checked: Verified `<html lang="en">` and descriptive `<title>` in `public/index.html`.
+  - how I checked: Verified `<html lang="en">` and `<title>KernelPulse — Hardware &amp; CUDA Benchmark Lab</title>` in `public/index.html` and confirmed via `node checks/ex4.mjs`.
 - [x] **Touch targets are at least 44 pixels.**
-  - how I checked: Inspected interactive buttons and form controls ensuring minimum height and width of 44px with adequate padding.
+  - how I checked: Verified `.brand`, `.nav-link`, `.btn`, `input`, `select`, and `textarea` in `public/tokens.css` enforce `min-height: 44px` (and `min-width: 44px` on buttons/links) in DevTools computed styles.
 
 ## The model feature
 
 - [x] **It shows that it is thinking.** A model call is slow and a free service may have been asleep; a frozen button is the worst possible answer.
-  - how I checked: Added an active "Thinking / Parsing profiler logs..." loading indicator spinner during Gemini API calls.
+  - how I checked: Clicked **Extract metrics with Gemini** on Slow 4G and confirmed the button disabled immediately while rendering the spinner banner `Thinking — parsing profiler log (a sleeping free server may take up to 50 seconds)...` (`ui/model-thinking.png`).
 - [x] **It shows when it failed,** and the rest of the screen still works.
-  - how I checked: Implemented clear warning banners when the model API fails or falls back, while keeping manual form inputs fully editable.
+  - how I checked: Submitted unparseable log text (`kernel_gemm runtime`) and confirmed the yellow warning banner (`Model extraction failed: Could not extract positive runtime (ms) and power (W)... You can still enter runtime and wattage manually below.`) appeared while manual inputs remained editable (`ui/model-fallback.png`).
 - [x] **The user can tell the model's suggestion from a fact.** It is labelled as a suggestion, not presented as data the app knows.
-  - how I checked: Labelled AI-extracted runtime and wattage fields explicitly with a "Model suggestion (verify before saving)" badge.
+  - how I checked: Verified `public/app.js` prefixes AI and fallback outputs with `Model suggestion (verify before saving):` or `Fallback rule suggestion (verify before saving):` and does not write to the database until the user submits the form.
 
 ## Decisions
 
 - [x] **Dark mode, or a written decision not to have one.**
-  - what I decided and why: Implemented native dark mode and light mode tokens via CSS custom properties and `prefers-color-scheme` in `tokens.css`.
+  - what I decided and why: Implemented light and dark themes via CSS custom properties (`:root` and `[data-theme="dark"]`) in `public/tokens.css` with a header toggle persisted to `localStorage` (`kp_theme`) so engineers viewing profiler telemetry in low-light environments can switch themes while keeping >= 4.5:1 contrast.
 
 ## Evidence
-- Automated test suite (`npm test`) passing 30/30 tests.
-- Docker image build and health check verification (`200 OK`).
-- ![Loading state](docs/ui/loading.png)
-- ![Empty state](docs/ui/empty.png)
-- ![Error state](docs/ui/error.png)
-- ![Success state](docs/ui/success.png)
-- ![Model thinking state](docs/ui/model-thinking.png)
+
+- Live deployment verified on `https://webdev-273223026.onrender.com` (`GET /health` -> `200`, `npm test` -> 27/27 passing, `npm run coverage` -> 100% services / 88.10% overall).
+- ![Loading state](ui/loading.png)
+- ![Empty state](ui/empty.png)
+- ![Error state](ui/error.png)
+- ![Success state](ui/success.png)
+- ![Model thinking state](ui/model-thinking.png)
+- ![Model failure and fallback state](ui/model-fallback.png)
