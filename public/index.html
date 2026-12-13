@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KernelPulse — Hardware &amp; CUDA Benchmark Lab</title>
+  <link rel="stylesheet" href="/tokens.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a href="/nodes" class="brand" data-route="/nodes">KernelPulse</a>
+      <nav class="nav-bar" aria-label="Main navigation">
+        <a href="/nodes" class="nav-link" data-route="/nodes" id="nav-nodes">Hardware Nodes</a>
+        <a href="/runs/new" class="nav-link" data-route="/runs/new" id="nav-runs">Benchmark Runs</a>
+        <button type="button" class="btn" id="theme-toggle" aria-label="Toggle dark mode">Dark mode</button>
+        <button type="button" class="btn hidden" id="logout-btn">Sign out</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container" id="app-root" aria-live="polite">
+    <section class="card" aria-label="Loading application">
+      <p><span class="spinner" aria-hidden="true"></span>Loading KernelPulse...</p>
+    </section>
+  </main>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

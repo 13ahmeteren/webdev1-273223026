@@ -1,5 +1,5 @@
 import { listNodes as listDataNodes } from '../data/nodes.js';
 
-export function listNodes() {
-  return listDataNodes();
+export async function listNodes() {
+  return listDataNodes({ activeOnly: true });
 }

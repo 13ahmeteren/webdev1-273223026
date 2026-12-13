@@ -1,40 +1,55 @@
 import { Router } from 'express';
-import { createRun, deleteRun, WattageExceeded, ValidationError, NotFoundError, ForbiddenError } from '../services/runs.js';
+import {
+  createRun,
+  deleteRun,
+  listRuns,
+  WattageExceeded,
+  ValidationError,
+  NotFoundError,
+  ForbiddenError,
+} from '../services/runs.js';
 import { parseProfilerOutput } from '../services/parser.js';
 
 const router = Router();
 
 function requireAuth(req, res, next) {
-  const userId = req.user?.id || req.headers['x-user-id'] || (req.session && req.session.userId);
-  if (!userId) {
-    return res.status(401).json({ error: 'Unauthorized' });
+  if (!req.user) {
+    return res.status(401).json({ error: 'Please sign in to continue.' });
   }
-  req.userId = Number(userId);
-  next();
+  return next();
 }
 
-router.post('/parse', requireAuth, async (req, res) => {
+router.get('/', requireAuth, async (req, res, next) => {
   try {
-    const { rawText } = req.body;
-    if (!rawText) {
-      return res.status(422).json({ error: 'rawText is required' });
+    const runs = await listRuns({ userId: req.user.id, role: req.user.role });
+    return res.status(200).json(runs);
+  } catch (err) {
+    return next(err);
+  }
+});
+
+router.post('/parse', requireAuth, async (req, res, next) => {
+  try {
+    const { rawText } = req.body || {};
+    if (!rawText || !String(rawText).trim()) {
+      return res.status(422).json({ error: 'Paste profiler output text before requesting extraction.' });
     }
-    const result = await parseProfilerOutput(rawText);
+    const result = await parseProfilerOutput(String(rawText));
     return res.status(200).json(result);
   } catch (err) {
     if (err instanceof ValidationError) {
       return res.status(422).json({ error: err.message });
     }
-    return res.status(500).json({ error: err.message });
+    return next(err);
   }
 });
 
-router.post('/', requireAuth, (req, res) => {
+router.post('/', requireAuth, async (req, res, next) => {
   try {
-    const { nodeId, runtimeMs, wattage } = req.body;
-    const run = createRun({
-      userId: req.userId,
-      nodeId,
+    const { nodeId, runtimeMs, wattage } = req.body || {};
+    const run = await createRun({
+      userId: req.user.id,
+      nodeId: Number(nodeId),
       runtimeMs,
       wattage,
     });
@@ -49,15 +64,15 @@ router.post('/', requireAuth, (req, res) => {
     if (err instanceof NotFoundError) {
       return res.status(404).json({ error: err.message });
     }
-    return res.status(500).json({ error: err.message });
+    return next(err);
   }
 });
 
-router.delete('/:id', requireAuth, (req, res) => {
+router.delete('/:id', requireAuth, async (req, res, next) => {
   try {
-    deleteRun({
+    await deleteRun({
       runId: Number(req.params.id),
-      userId: req.userId,
+      userId: req.user.id,
     });
     return res.status(204).send();
   } catch (err) {
@@ -67,7 +82,7 @@ router.delete('/:id', requireAuth, (req, res) => {
     if (err instanceof ForbiddenError) {
       return res.status(403).json({ error: err.message });
     }
-    return res.status(500).json({ error: err.message });
+    return next(err);
   }
 });
 
