@@ -246,7 +246,7 @@ async function renderRuns() {
       <p class="muted">Paste raw profiler logs for AI extraction, or enter execution time and wattage manually.</p>
 
       <div class="form-group">
-        <label for="profiler-log">Raw profiler output (optional — sent to Gemini 2.5 Flash)</label>
+        <label for="profiler-log">Raw profiler output (optional — sent to Gemini 3.5 Flash-Lite)</label>
         <textarea id="profiler-log" placeholder="Example: nvprof kernel_gemm runtime: 14.2ms avg_power: 185W"></textarea>
       </div>
       <div class="stack-sm" style="margin-bottom: var(--space-4);">
@@ -392,7 +392,7 @@ async function renderRuns() {
         parseStatus.innerHTML = `<strong>Fallback rule suggestion (verify before saving):</strong> Gemini was unavailable, so the local parser suggested ${escapeHtml(result.runtimeMs)} ms and ${escapeHtml(result.wattage)}W. Review or edit the fields before saving.`;
       } else {
         parseStatus.className = 'banner banner-ok';
-        parseStatus.innerHTML = `<strong>Model suggestion (verify before saving):</strong> Gemini 2.5 Flash suggested ${escapeHtml(result.runtimeMs)} ms and ${escapeHtml(result.wattage)}W. Nothing is saved until you click Log Benchmark Run.`;
+        parseStatus.innerHTML = `<strong>Model suggestion (verify before saving):</strong> Gemini 3.5 Flash-Lite suggested ${escapeHtml(result.runtimeMs)} ms and ${escapeHtml(result.wattage)}W. Nothing is saved until you click Log Benchmark Run.`;
       }
     } catch (err) {
       parseStatus.className = 'banner banner-warn';

@@ -16,6 +16,13 @@ One entry per agent session, newest at the bottom. Be honest: what went wrong is
 - Went wrong: Node wattage formatting was raw numbers without units in the UI.
 - Changed by hand: Added explicit watt units ("W") to table cells and clarified `[AC-10]` in `SPEC.md`.
 
+## 2026-10-22 · Database Schema Constraints & Foreign Key Verification
+- Goal: Tighten `nodes` and `runs` table constraints and verify referential integrity on deletes.
+- Delegated: Review of `migrations/001_create_users_and_nodes.sql` and `migrations/002_create_runs.sql`.
+- Checkpoints: Executed migrations against fresh `:memory:` SQLite instances with `PRAGMA foreign_keys = ON`.
+- Went wrong: Deleting a test node failed when dependent run rows existed without cascade behavior.
+- Changed by hand: Added `ON DELETE CASCADE` to `user_id` and `node_id` foreign keys in `migrations/002_create_runs.sql`.
+
 ## 2026-10-27 · Benchmark Run Logging & Wattage Envelope Enforcement
 - Goal: Build runs table migration (`migrations/002_create_runs.sql`), wattage envelope service rule (`[AC-2]`, `[AC-13]`), REST API endpoints, and tests.
 - Delegated: Migration creation, `src/data/runs.js`, `src/services/runs.js`, and `src/routes/runs.js`.
@@ -30,12 +37,26 @@ One entry per agent session, newest at the bottom. Be honest: what went wrong is
 - Went wrong: MCP tool parameter validation threw uncaught exceptions on missing fields.
 - Changed by hand: Added robust input validation matching REST API error responses (`[AC-7]`).
 
+## 2026-11-08 · Service-Layer Branch Coverage Audit
+- Goal: Close uncovered error branches in `src/services/runs.js` and `src/services/nodes.js`.
+- Delegated: Drafted negative-value and missing-record test cases for `test/runs.test.js`.
+- Checkpoints: Ran `node --test --experimental-test-coverage` against `src/services/**`.
+- Went wrong: `wattage <= 0` and `deleteRun` missing-ID branches remained uncovered despite 100% line hits on happy paths.
+- Changed by hand: Added explicit `ValidationError` and `NotFoundError` assertions in `test/runs.test.js` to reach 100% branch coverage.
+
 ## 2026-11-15 · Gemini AI Profiler Log Parser Feature
 - Goal: Implement `src/services/parser.js` utilizing Gemini 2.5 Flash API with timeout, fallback heuristics, and model output validation (`[AC-6]`).
 - Delegated: Parser service implementation, fetch mocking in unit tests, and error handling.
 - Checkpoints: Verified timeout handling with `AbortSignal.timeout`, deterministic fallback on missing API key.
 - Went wrong: Model output contained markdown code blocks that failed direct JSON parsing.
 - Changed by hand: Added regex cleaning to strip markdown code fences (`\`\`\`json ... \`\`\`) before `JSON.parse`.
+
+## 2026-11-21 · Profiler Fallback Edge-Case Hardening
+- Goal: Ensure `src/services/parser.js` handles HTTP 429, empty Gemini candidates, and negative model outputs safely.
+- Delegated: Fake-client unit test matrix in `test/parser.test.js`.
+- Checkpoints: Verified all failure paths fall back to deterministic regex parsing or throw `ValidationError` without hitting the live API.
+- Went wrong: Model response with empty `parts[0].text` threw an unhandled `TypeError` instead of triggering fallback.
+- Changed by hand: Guarded `data.candidates[0].content.parts[0].text` extraction in `src/services/parser.js` and added a regression test.
 
 ## 2026-11-28 · Two-Way Authentication & Database Multi-Backend Support
 - Goal: Implement local scrypt authentication, session cookies, OAuth PKCE/state handling, account linking (`[AC-5]`), and multi-backend DB support (`node:sqlite` + `pg`).
@@ -50,6 +71,13 @@ One entry per agent session, newest at the bottom. Be honest: what went wrong is
 - Checkpoints: Verified touch targets (>= 44px), contrast ratios (>= 4.5:1), skeleton loaders, and form accessibility labels.
 - Went wrong: Static file routing clashed with client-side SPA route fallbacks.
 - Changed by hand: Configured Express static serving and explicit SPA route fallbacks in `src/app.js`.
+
+## 2026-12-09 · Dark Theme Tokens & Keyboard Accessibility Pass
+- Goal: Verify contrast ratios (>= 4.5:1), 44px touch targets, and keyboard-only navigation across `/login`, `/nodes`, and `/runs/new`.
+- Delegated: Consolidated CSS design tokens in `public/tokens.css` and ARIA live regions in `public/index.html`.
+- Checkpoints: Tabbed through sign-in, node selection, run submission, and sign-out; inspected contrast in Chrome DevTools.
+- Went wrong: Focus outline was barely visible against dark-mode card borders.
+- Changed by hand: Set `--color-focus: #60a5fa` under `[data-theme="dark"]` with a 3px `:focus-visible` outline and 2px offset.
 
 ## 2026-12-13 · Containerization, Health Checks, & Final Polish
 - Goal: Create single-stage Dockerfile (`node:22-alpine`), `.dockerignore`, health check endpoint (`GET /health`), global error handling, and complete documentation update.

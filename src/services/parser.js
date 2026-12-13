@@ -37,14 +37,14 @@ function fallbackParse(rawText) {
 export async function parseProfilerOutput(rawText, options = {}) {
   const client = options.client || fetch;
   const apiKey = options.apiKey !== undefined ? options.apiKey : (process.env.GEMINI_API_KEY || '');
-  const timeoutMs = options.timeoutMs || 5000;
+  const timeoutMs = options.timeoutMs || 15000;
 
   if (!apiKey) {
     return fallbackParse(rawText);
   }
 
   try {
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`;
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${apiKey}`;
     const response = await client(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -99,6 +99,7 @@ export async function parseProfilerOutput(rawText, options = {}) {
     if (err instanceof ValidationError) {
       throw err;
     }
+    console.error('Gemini parse fallback triggered:', err.message);
     return fallbackParse(rawText);
   }
 }

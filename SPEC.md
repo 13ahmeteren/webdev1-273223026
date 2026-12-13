@@ -17,7 +17,7 @@ Lab booking.
 - Passwords are hashed with `node:crypto` `scrypt` using a per-user random salt and verified with `crypto.timingSafeEqual`; plaintext passwords are never stored.
 
 ## The model feature
-Model: Gemini 2.5 Flash, called from `src/services/parser.js` (outside the HTTP layer) with a 5-second `AbortSignal.timeout`.
+Model: Gemini 3.5 Flash-Lite, called from `src/services/parser.js` (outside the HTTP layer) with a 15-second `AbortSignal.timeout`.
 Input: Only the raw terminal log snippet (`nvprof`, `perf`, or compiler output) pasted by the engineer leaves the app. No user email, ID, password, or database rows are sent to the model provider.
 Output: Extracted `runtimeMs` and `wattage` metrics validated to be finite positive numbers before display, labelled explicitly as a suggestion until confirmed by the engineer.
 When it fails: Timeouts, 429 rate limits, or missing `GEMINI_API_KEY` automatically run a deterministic regex fallback parser and show a warning banner while leaving all form fields editable for manual entry.
@@ -78,7 +78,7 @@ Plain HTML, CSS design tokens (`public/tokens.css`), and vanilla JavaScript (`pu
 ## Architecture
 - Requests arrive through two front doors: Express HTTP routes (`src/routes/auth.js`, `src/routes/nodes.js`, `src/routes/runs.js`) and JSON-RPC stdio tool calls (`mcp-server/server.js`).
 - Both entry points pass an authenticated `userId` (from the signed `HttpOnly` session cookie or `MCP_USER_ID`) into `src/services/`.
-- All domain rules—positive runtime/wattage checks, TDP wattage envelope enforcement (`WattageExceeded` -> 409), creator-only deletion (`ForbiddenError` -> 403), `scrypt` password verification, verified-email OAuth linking, and timed-out Gemini 2.5 Flash parsing with deterministic regex fallback—live exclusively in `src/services/`.
+- All domain rules—positive runtime/wattage checks, TDP wattage envelope enforcement (`WattageExceeded` -> 409), creator-only deletion (`ForbiddenError` -> 403), `scrypt` password verification, verified-email OAuth linking, and timed-out Gemini 3.5 Flash-Lite parsing with deterministic regex fallback—live exclusively in `src/services/`.
 - Parameterized SQL queries live exclusively in `src/data/` (`db.js`, `users.js`, `nodes.js`, `runs.js`), targeting PostgreSQL (`pg.Pool`) in production and `node:sqlite` in isolated automated tests.
 
 ### Screen Architecture & Rendering Strategy
