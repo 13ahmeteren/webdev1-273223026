@@ -182,7 +182,7 @@ async function renderNodes() {
     <section>
       <div class="stack-sm" style="justify-content: space-between; margin-bottom: var(--space-4);">
         <div>
-          <h1>Active Hardware Nodes</h1>
+          <h1>Active Hardware Nodes (v2)</h1>
           <p class="muted">Signed in as ${escapeHtml(state.user.email)} (${escapeHtml(state.user.role)})</p>
         </div>
         <a href="/runs/new" data-route="/runs/new" class="btn btn-primary">Log Benchmark Run</a>
